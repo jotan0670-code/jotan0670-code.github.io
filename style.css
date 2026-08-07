@@ -10,6 +10,40 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .animate-fadein { animation: fadein 180ms ease; }
 .animate-slideup { animation: slideup 220ms cubic-bezier(.2, .8, .2, 1); }
 
+@keyframes slideFromRight { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideFromLeft { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+.animate-slide-from-right { animation: slideFromRight 260ms cubic-bezier(.22, .8, .36, 1); }
+.animate-slide-from-left { animation: slideFromLeft 260ms cubic-bezier(.22, .8, .36, 1); }
+
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.animate-drawer-in { animation: drawerIn 260ms cubic-bezier(.22, .8, .36, 1); }
+
+.drag-ghost { opacity: 0.4; }
+.drag-over { outline: 2px dashed #059669; outline-offset: -2px; }
+
+@keyframes cardIn3D {
+  from { opacity: 0; transform: perspective(900px) rotateX(28deg) translateY(24px) translateZ(-60px); }
+  to   { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) translateZ(0); }
+}
+.portfolio-card-enter { animation: cardIn3D 480ms cubic-bezier(0.22, 0.8, 0.36, 1) both; }
+.portfolio-card {
+  transform: perspective(1200px)
+    rotateX(calc(var(--tiltX, 0deg) + var(--scrollRotate, 0deg)))
+    rotateY(var(--tiltY, 0deg))
+    translateZ(var(--scrollZ, 0px))
+    scale(calc(var(--tiltScale, 1) * var(--scrollScale, 1)));
+  opacity: var(--scrollOpacity, 1);
+  transform-style: preserve-3d;
+  transition: transform 120ms linear, box-shadow 260ms ease, opacity 120ms linear;
+  will-change: transform, opacity;
+}
+.portfolio-card.is-active { --tiltScale: 1.04; box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14); }
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-fadein, .animate-slideup { animation: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,4 +1,4 @@
-// Student Route — mock data (no backend). Dates are computed relative to "today"
+// My StudyFolio — mock data (no backend). Dates are computed relative to "today"
 // so the demo always looks current.
 
 function daysFromNow(n) {
@@ -8,24 +8,28 @@ function daysFromNow(n) {
   return d.toISOString();
 }
 
-const STUDENT = {
+let STUDENT = {
   idNumber: "2023-04521",
   fullName: "Maria Isabel Santos",
   course: "BSIT",
   year: "3rd Year",
+  block: "BSIT 3A",
   semester: "1st Semester",
   schoolYear: "2025–2026",
   department: "College of Computer Studies",
 };
+function blankStudentWorkspace() {
+  return { joinedClasses: [], submissions: {}, portfolio: {}, mainPortfolio: [], comments: {}, tickets: {}, reports: [], classStatus: {}, avatarDataUrl: null };
+}
 
 // Kind of work being assigned/submitted.
 const KIND_META = {
   presentation: { label: "Presentation (PPT)", noun: "presentation", accept: ".ppt,.pptx" },
   word: { label: "Word Document", noun: "document", accept: ".doc,.docx" },
   excel: { label: "Excel Spreadsheet", noun: "spreadsheet", accept: ".xls,.xlsx" },
-  premiere: { label: "Premiere (Video)", noun: "video project", accept: "video/*,.prproj" },
-  photoshop: { label: "Photoshop (Image)", noun: "image design", accept: "image/*,.psd" },
-  other: { label: "File", noun: "file", accept: "*" },
+  premiere: { label: "Video", noun: "video project", accept: "video/*,.prproj" },
+  photoshop: { label: "Image", noun: "image design", accept: "image/*,.psd" },
+  other: { label: "Other", noun: "file", accept: "*" },
 };
 
 // Every class a teacher has created. A student joins one by entering its code.
@@ -127,61 +131,153 @@ const CATALOG = [
   },
 ];
 
+// Teacher demo: Prof. Angelo Cruz teaches exactly one class in CATALOG.
+const TEACHER_CODE = "IT301-A";
+const DEFAULT_TEACHER_NAME = "Prof. Angelo Cruz";
+let TEACHER_NAME = DEFAULT_TEACHER_NAME;
+function blankTeacherWorkspace() {
+  return { roster: {}, teacherSubmissions: {}, teacherComments: {}, teacherTickets: {}, teacherAssignmentEdits: {}, teacherExtraAssignments: {}, teacherDeletedAssignments: {}, teacherClasses: [] };
+}
+const MOCK_STUDENTS = [
+  { id: "stu-2", name: "Juan Miguel Torres", idNumber: "2023-04522", block: "BSIT 2B" },
+  { id: "stu-3", name: "Angela Mae Ramos", idNumber: "2023-04523", block: "BSIT 3A" },
+  { id: "stu-4", name: "Carlos Dominic Villanueva", idNumber: "2023-04524", block: "BSIT 2B" },
+  { id: "stu-5", name: "Faith Nicole Bautista", idNumber: "2023-04525", block: "BSIT 3A" },
+  { id: "stu-6", name: "Rafael Santiago Cruz", idNumber: "2023-04526", block: "BSIT 1A" },
+  { id: "stu-7", name: "Kristine Joy Manalo", idNumber: "2023-04527", block: "BSIT 2B" },
+];
+
+// Accounts awaiting Certificate of Matriculation verification (Verifier account demo).
+const PENDING_ACCOUNTS = [
+  { idNumber: "2023-04521", fullName: "Maria Isabel Santos", course: "BSIT", yearLevel: "3rd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04522", fullName: "Juan Miguel Torres", course: "BSIT", yearLevel: "2nd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04523", fullName: "Angela Mae Ramos", course: "BSIT", yearLevel: "3rd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04524", fullName: "Carlos Dominic Villanueva", course: "BSIT", yearLevel: "2nd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04525", fullName: "Faith Nicole Bautista", course: "BSIT", yearLevel: "3rd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04526", fullName: "Rafael Santiago Cruz", course: "BSIT", yearLevel: "1st Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+  { idNumber: "2023-04527", fullName: "Kristine Joy Manalo", course: "BSIT", yearLevel: "2nd Year", schoolYear: "2025-2026", department: "College of Computer Studies", verified: false },
+];
+
+const ADMIN_NAME = "Admin";
+
+// Staff login credentials (Teacher/Admin/Verifier have no self-registration flow, so these are fixed demo accounts).
+const STAFF_ACCOUNTS = [
+  { name: TEACHER_NAME, password: "teacher123", role: "teacher" },
+  { name: "Admin", password: "Passmid", role: "admin" },
+  { name: "Matriculation", password: "Password", role: "verifier" },
+];
 function findClass(code) {
-  return CATALOG.find((c) => c.code.toLowerCase() === String(code).toLowerCase());
+  const norm = String(code).toLowerCase();
+  return CATALOG.find((c) => c.code.toLowerCase() === norm) || (STATE.teacherClasses || []).find((c) => c.code.toLowerCase() === norm);
+}
+// Classes this teacher teaches: CATALOG's pre-seeded ones + any created via the
+// Teacher Route "Create Class" flow.
+function myTeacherClasses() {
+  return CATALOG.filter((c) => c.teacher === TEACHER_NAME).concat(STATE.teacherClasses || []);
+}
+function genClassCode(subject) {
+  const initials = subject
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 3);
+  let code;
+  do {
+    const digits = Math.floor(100 + Math.random() * 900);
+    const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+    code = `${initials}${digits}-${letter}`;
+  } while (findClass(code));
+  return code;
 }
 
+// Merges CATALOG's hardcoded assignments with teacher-created ones and applies
+// any teacher edits, so a teacher's changes show up on the student side too.
+function classAssignments(code) {
+  const cls = findClass(code);
+  const base = cls ? cls.assignments : [];
+  const extra = (STATE.teacherExtraAssignments || {})[code] || [];
+  const deleted = (STATE.teacherDeletedAssignments || {})[code] || [];
+  return base
+    .concat(extra)
+    .filter((a) => !deleted.includes(a.id))
+    .map((a) => effectiveAssignment(code, a));
+}
+function effectiveAssignment(code, a) {
+  const edits = ((STATE.teacherAssignmentEdits || {})[code] || {})[a.id];
+  return edits ? { ...a, ...edits } : a;
+}
 function findAssignment(classCode, assignmentId) {
-  const cls = findClass(classCode);
-  if (!cls) return null;
-  return cls.assignments.find((a) => a.id === assignmentId) || null;
+  return classAssignments(classCode).find((a) => a.id === assignmentId) || null;
 }
 
 // Seed state for a first-time visitor so every screen has something to show.
 function seedState() {
   const now = Date.now();
   return {
-    joinedClasses: ["IT301-A", "GNED08-A"],
-    submissions: {
-      "GNED08-A": {
-        "gned08-a1": { fileName: "rizal-reaction-paper.docx", submittedAt: new Date(now - 86400000 * 2).toISOString() },
+    ...blankStudentWorkspace(),
+    studentWorkspaces: {},
+    activeStudentId: null,
+    roster: {
+      "IT301-A": ["stu-maria", ...MOCK_STUDENTS.map((s) => s.id)],
+    },
+    teacherSubmissions: {
+      "IT301-A": {
+        "it301-a1": {
+          "stu-2": { fileName: "landing-mockup-torres.png", submittedAt: new Date(now - 86400000 * 3).toISOString() },
+          "stu-3": { fileName: "landing-mockup-ramos.png", submittedAt: new Date(now - 86400000 * 2).toISOString() },
+          "stu-5": { fileName: "landing-mockup-bautista.png", submittedAt: new Date(now - 86400000 * 4).toISOString() },
+          "stu-6": { fileName: "landing-mockup-cruz.png", submittedAt: new Date(now - 86400000 * 1).toISOString() },
+        },
+        "it301-a2": {
+          "stu-2": { fileName: "requirements-deck-torres.pptx", submittedAt: new Date(now - 86400000 * 2).toISOString() },
+          "stu-4": { fileName: "requirements-deck-villanueva.pptx", submittedAt: new Date(now - 86400000 * 1).toISOString() },
+          "stu-6": { fileName: "requirements-deck-cruz.pptx", submittedAt: new Date(now - 86400000 * 1).toISOString() },
+        },
+        "it301-a3": {
+          "stu-3": { fileName: "erd-ramos.docx", submittedAt: new Date(now - 86400000 * 2).toISOString() },
+          "stu-5": { fileName: "erd-bautista.docx", submittedAt: new Date(now - 86400000 * 3).toISOString() },
+        },
       },
     },
-    portfolio: {
+    teacherComments: { "IT301-A": {} },
+    teacherTickets: {
       "IT301-A": [
         {
-          id: "port-seed-1",
-          source: "upload",
-          title: "Old Portfolio Site Screenshot",
-          kind: "photoshop",
-          fileName: "portfolio-site-screenshot.png",
-          date: new Date(now - 86400000 * 6).toISOString(),
-        },
-      ],
-      "GNED08-A": [
-        {
-          id: "port-seed-2",
-          source: "submission",
-          assignmentId: "gned08-a1",
-          title: "Reaction Paper: Noli Me Tangere",
-          kind: "word",
-          fileName: "rizal-reaction-paper.docx",
-          date: new Date(now - 86400000 * 2).toISOString(),
-        },
-      ],
-    },
-    tickets: {
-      "IT301-A": [
-        {
-          id: "tix-seed-1",
-          number: 1,
-          topic: "Clarification on rubric",
-          question: "Will the ERD be graded on notation style or just correctness of relationships?",
+          id: "ttix-seed-1",
+          studentId: "stu-4",
+          studentName: "Carlos Dominic Villanueva",
+          number: 2,
+          topic: "Deadline extension request",
+          question: "Can we get a 1-day extension on the Client Requirements Deck? Our group had a scheduling conflict.",
           status: "Pending",
           date: new Date(now - 86400000 * 1).toISOString(),
+          reply: null,
+        },
+        {
+          id: "ttix-seed-2",
+          studentId: "stu-7",
+          studentName: "Kristine Joy Manalo",
+          number: 3,
+          topic: "File format question",
+          question: "Is .png acceptable for the landing page mockup, or does it need to be a layered .psd?",
+          status: "Pending",
+          date: new Date(now - 86400000 * 2).toISOString(),
+          reply: null,
         },
       ],
     },
-    avatarDataUrl: null,
+    teacherAssignmentEdits: { "IT301-A": {} },
+    teacherExtraAssignments: { "IT301-A": [] },
+    teacherDeletedAssignments: { "IT301-A": [] },
+    teacherClasses: [],
+    teacherAccounts: [],
+    departments: [],
+    adminActivity: [],
+    adminPassword: "Passmid",
+    pendingAccounts: JSON.parse(JSON.stringify(PENDING_ACCOUNTS)),
+    accounts: [],
+    teacherWorkspaces: {},
+    activeTeacherId: null,
   };
 }

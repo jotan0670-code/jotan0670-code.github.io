@@ -4,10 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#059669" />
-<title>Student Route</title>
+<title>My StudyFolio</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
   tailwind.config = {
     theme: { extend: { fontFamily: { display: ["Outfit", "sans-serif"], body: ["Work Sans", "sans-serif"] } } },
@@ -16,7 +18,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body class="font-body text-slate-800 bg-slate-50">
-<div id="app" class="min-h-screen bg-slate-50 flex flex-col md:flex-row"></div>
+<div id="app" class="h-dvh overflow-hidden bg-slate-50 flex flex-col md:flex-row"></div>
 <input type="file" id="hiddenFileInput" hidden />
 <div id="toastSlot" class="fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-md pointer-events-none"></div>
 
